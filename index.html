@@ -1,0 +1,3387 @@
+# A Campina dos Cristais — `index.html`
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Campina dos Cristais</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #101827;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: none;
+}
+
+/* =========================
+   HUD
+========================= */
+
+#hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    color: white;
+    text-shadow: 0 2px 5px rgba(20, 30, 50, .8);
+}
+
+#game-title {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    letter-spacing: 5px;
+    opacity: .7;
+}
+
+#controls {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    padding: 11px 20px;
+
+    background: rgba(15, 24, 40, .38);
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 999px;
+
+    backdrop-filter: blur(8px);
+
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+#interaction {
+    position: absolute;
+    left: 50%;
+    bottom: 85px;
+    transform: translateX(-50%);
+
+    padding: 12px 20px;
+
+    background: rgba(20, 30, 55, .45);
+    border: 1px solid rgba(255,255,255,.2);
+
+    border-radius: 12px;
+
+    opacity: 0;
+    transition: opacity .3s;
+
+    max-width: 650px;
+    text-align: center;
+}
+
+#interaction.visible {
+    opacity: 1;
+}
+
+#discovery {
+    position: absolute;
+    top: 18%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    text-align: center;
+
+    opacity: 0;
+    transition: opacity .8s;
+
+    pointer-events: none;
+}
+
+#discovery.visible {
+    opacity: 1;
+}
+
+#discovery .small {
+    font-size: 11px;
+    letter-spacing: 5px;
+    opacity: .75;
+}
+
+#discovery .title {
+    margin-top: 10px;
+    font-size: 25px;
+}
+
+/* =========================
+   MENU INICIAL
+========================= */
+
+#start-screen {
+    position: fixed;
+    inset: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background:
+        radial-gradient(
+            circle at 50% 40%,
+            rgba(130,190,205,.18),
+            rgba(8,14,28,.96)
+        );
+
+    z-index: 100;
+
+    color: white;
+    text-align: center;
+}
+
+.start-box {
+    width: min(700px, 90vw);
+}
+
+.start-box h1 {
+    font-size: clamp(34px, 6vw, 64px);
+    font-weight: normal;
+
+    letter-spacing: 7px;
+
+    margin-bottom: 18px;
+}
+
+.start-box .subtitle {
+    font-size: 17px;
+    line-height: 1.8;
+    color: #d9e5e7;
+}
+
+.start-box button {
+    margin-top: 35px;
+
+    padding: 14px 28px;
+
+    border-radius: 999px;
+
+    background: rgba(255,255,255,.08);
+
+    border: 1px solid rgba(255,255,255,.35);
+
+    color: white;
+
+    font-family: inherit;
+    font-size: 15px;
+
+    cursor: pointer;
+
+    transition: .3s;
+}
+
+.start-box button:hover {
+    background: rgba(255,255,255,.18);
+    transform: scale(1.04);
+}
+
+/* =========================
+   MENU PAUSA
+========================= */
+
+#pause-menu {
+    position: fixed;
+    inset: 0;
+
+    display: none;
+
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(5,10,22,.7);
+
+    backdrop-filter: blur(8px);
+
+    z-index: 90;
+
+    color: white;
+    text-align: center;
+}
+
+#pause-menu.open {
+    display: flex;
+}
+
+.pause-box {
+    padding: 35px;
+
+    background: rgba(25,35,60,.75);
+
+    border: 1px solid rgba(255,255,255,.15);
+
+    border-radius: 20px;
+}
+
+.pause-box h2 {
+    font-weight: normal;
+    letter-spacing: 4px;
+    margin-bottom: 20px;
+}
+
+.pause-box p {
+    margin: 8px 0;
+    opacity: .8;
+}
+
+.pause-box button {
+    margin-top: 20px;
+
+    padding: 10px 25px;
+
+    border-radius: 999px;
+
+    border: 1px solid rgba(255,255,255,.3);
+
+    background: rgba(255,255,255,.08);
+
+    color: white;
+
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+
+<div id="hud">
+
+    <div id="game-title">
+        A CAMPINA DOS CRISTAIS
+    </div>
+
+    <div id="interaction"></div>
+
+    <div id="discovery">
+
+        <div class="small">
+            ✦ NOVA DESCOBERTA
+        </div>
+
+        <div class="title"></div>
+
+    </div>
+
+    <div id="controls">
+        W A S D — caminhar &nbsp; • &nbsp;
+        SHIFT — correr &nbsp; • &nbsp;
+        E — observar &nbsp; • &nbsp;
+        ESC — pausa
+    </div>
+
+</div>
+
+<!-- INTRO -->
+
+<div id="start-screen">
+
+    <div class="start-box">
+
+        <h1>
+            A CAMPINA DOS CRISTAIS
+        </h1>
+
+        <p class="subtitle">
+            Uma pequena viagem por um lugar<br>
+            que não deveria existir.
+        </p>
+
+        <p class="subtitle">
+            Não existe perigo.<br>
+            Não existe pressa.
+        </p>
+
+        <button id="start-button">
+            ENTRAR NA CAMPINA
+        </button>
+
+    </div>
+
+</div>
+
+<!-- PAUSA -->
+
+<div id="pause-menu">
+
+    <div class="pause-box">
+
+        <h2>PAUSA</h2>
+
+        <p>W A S D — Caminhar</p>
+        <p>SHIFT — Correr</p>
+        <p>E — Interagir</p>
+        <p>ESC — Continuar</p>
+
+        <button id="resume-button">
+            CONTINUAR
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+"use strict";
+
+/* =========================================================
+   A CAMPINA DOS CRISTAIS
+
+   Walking Simulator 2D
+   Canvas + JavaScript puro
+
+   Não necessita de bibliotecas externas.
+========================================================= */
+
+
+/* =========================================================
+   CANVAS
+========================================================= */
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let WIDTH = window.innerWidth;
+let HEIGHT = window.innerHeight;
+
+let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+function resizeCanvas() {
+
+    WIDTH = window.innerWidth;
+    HEIGHT = window.innerHeight;
+
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = WIDTH * DPR;
+    canvas.height = HEIGHT * DPR;
+
+    canvas.style.width = WIDTH + "px";
+    canvas.style.height = HEIGHT + "px";
+
+    ctx.setTransform(
+        DPR,
+        0,
+        0,
+        DPR,
+        0,
+        0
+    );
+}
+
+window.addEventListener(
+    "resize",
+    resizeCanvas
+);
+
+resizeCanvas();
+
+
+/* =========================================================
+   UTILITÁRIOS
+========================================================= */
+
+const TAU = Math.PI * 2;
+
+function clamp(value, min, max) {
+
+    return Math.max(
+        min,
+        Math.min(max, value)
+    );
+
+}
+
+function lerp(a,b,t) {
+
+    return a + (b-a)*t;
+
+}
+
+function distance(a,b) {
+
+    return Math.hypot(
+        a.x-b.x,
+        a.y-b.y
+    );
+
+}
+
+function random(min,max) {
+
+    return min + Math.random()*(max-min);
+
+}
+
+
+/* =========================================================
+   WORLD
+========================================================= */
+
+const WORLD = {
+
+    width: 5200,
+    height: 4200
+
+};
+
+
+/* =========================================================
+   PLAYER
+========================================================= */
+
+const player = {
+
+    x: WORLD.width * .48,
+
+    y: WORLD.height * .55,
+
+    speed: 180,
+
+    runningSpeed: 310,
+
+    angle: 0,
+
+    moving: false,
+
+    walkTime: 0,
+
+    radius: 20
+
+};
+
+
+/* =========================================================
+   CAMERA
+========================================================= */
+
+const camera = {
+
+    x: player.x,
+
+    y: player.y,
+
+    zoom: 1.05
+
+};
+
+
+/* =========================================================
+   INPUT
+========================================================= */
+
+const keys = {};
+
+window.addEventListener(
+    "keydown",
+    event => {
+
+        keys[event.key.toLowerCase()] = true;
+
+        if (
+            [
+                "w",
+                "a",
+                "s",
+                "d",
+                "shift",
+                "e"
+            ].includes(
+                event.key.toLowerCase()
+            )
+        ) {
+
+            event.preventDefault();
+
+        }
+
+        if (
+            event.key === "Escape"
+        ) {
+
+            togglePause();
+
+        }
+
+    }
+);
+
+window.addEventListener(
+    "keyup",
+    event => {
+
+        keys[event.key.toLowerCase()] = false;
+
+    }
+);
+
+
+/* =========================================================
+   GAME STATE
+========================================================= */
+
+let gameStarted = false;
+
+let paused = false;
+
+let elapsed = 0;
+
+let lastTime = performance.now();
+
+let wind = .5;
+
+
+/* =========================================================
+   NOISE PROCEDURAL
+========================================================= */
+
+function hash(x,y) {
+
+    const value =
+        Math.sin(
+            x * 127.1 +
+            y * 311.7
+        ) * 43758.5453;
+
+    return value -
+        Math.floor(value);
+
+}
+
+
+function noise(x,y) {
+
+    const x0 = Math.floor(x);
+    const y0 = Math.floor(y);
+
+    const fx = x-x0;
+    const fy = y-y0;
+
+    const a = hash(x0,y0);
+    const b = hash(x0+1,y0);
+    const c = hash(x0,y0+1);
+    const d = hash(x0+1,y0+1);
+
+    const ux =
+        fx*fx*(3-2*fx);
+
+    const uy =
+        fy*fy*(3-2*fy);
+
+    return lerp(
+        lerp(a,b,ux),
+        lerp(c,d,ux),
+        uy
+    );
+
+}
+
+
+/* =========================================================
+   LANDMARKS
+========================================================= */
+
+const tree = {
+
+    x: 2650,
+    y: 1900
+
+};
+
+const lake = {
+
+    x: 3500,
+    y: 2200,
+
+    rx: 620,
+    ry: 400
+
+};
+
+const windHill = {
+
+    x: 1150,
+    y: 900,
+
+    rx: 420,
+    ry: 300
+
+};
+
+const crystalValley = {
+
+    x: 3950,
+    y: 1100
+
+};
+
+const flowerGarden = {
+
+    x: 1450,
+    y: 2150
+
+};
+
+
+/* =========================================================
+   COLINAS
+========================================================= */
+
+const hills = [
+
+    {
+        x: 850,
+        y: 650,
+        rx: 700,
+        ry: 470
+    },
+
+    {
+        x: 3650,
+        y: 650,
+        rx: 850,
+        ry: 500
+    },
+
+    {
+        x: 1600,
+        y: 3050,
+        rx: 900,
+        ry: 580
+    },
+
+    {
+        x: 4100,
+        y: 2900,
+        rx: 720,
+        ry: 620
+    }
+
+];
+
+
+/* =========================================================
+   CRISTAIS
+========================================================= */
+
+const crystals = [];
+
+for(let i=0;i<100;i++){
+
+    let x =
+        random(
+            250,
+            WORLD.width-250
+        );
+
+    let y =
+        random(
+            250,
+            WORLD.height-250
+        );
+
+    if(
+        Math.hypot(
+            x-lake.x,
+            y-lake.y
+        ) < 650
+    ){
+
+        i--;
+
+        continue;
+
+    }
+
+    const large =
+        i < 15;
+
+    crystals.push({
+
+        x:x,
+
+        y:y,
+
+        size:
+            large
+            ? random(35,75)
+            : random(9,23),
+
+        rotation:
+            random(0,TAU),
+
+        phase:
+            random(0,TAU),
+
+        floating:
+            large && i < 8,
+
+        hue:
+            random(0,1)
+
+    });
+
+}
+
+
+/* Vale dos Cristais */
+
+const specialCrystals = [
+
+    [3850,1120,130],
+
+    [4020,1010,110],
+
+    [3650,1250,95],
+
+    [4210,1240,80],
+
+    [3770,950,65],
+
+    [4100,900,55]
+
+];
+
+for(
+    const data of specialCrystals
+){
+
+    crystals.push({
+
+        x:data[0],
+
+        y:data[1],
+
+        size:data[2],
+
+        rotation:
+            random(0,TAU),
+
+        phase:
+            random(0,TAU),
+
+        floating:true,
+
+        hue:random(0,1)
+
+    });
+
+}
+
+
+/* =========================================================
+   FLORES
+========================================================= */
+
+const flowers = [];
+
+for(let i=0;i<900;i++){
+
+    const x =
+        random(
+            80,
+            WORLD.width-80
+        );
+
+    const y =
+        random(
+            80,
+            WORLD.height-80
+        );
+
+    const lakeDistance =
+
+        (
+            (x-lake.x)/lake.rx
+        ) ** 2 +
+
+        (
+            (y-lake.y)/lake.ry
+        ) ** 2;
+
+    if(
+        lakeDistance < .85
+    ){
+
+        i--;
+
+        continue;
+
+    }
+
+    flowers.push({
+
+        x:x,
+
+        y:y,
+
+        type:
+            Math.floor(
+                random(0,4)
+            ),
+
+        size:
+            random(.5,1.2),
+
+        phase:
+            random(0,TAU),
+
+        hue:
+            random(0,1)
+
+    });
+
+}
+
+
+/* =========================================================
+   GRAMA
+========================================================= */
+
+const grass = [];
+
+for(let i=0;i<2600;i++){
+
+    grass.push({
+
+        x:
+            random(
+                0,
+                WORLD.width
+            ),
+
+        y:
+            random(
+                0,
+                WORLD.height
+            ),
+
+        length:
+            random(8,22),
+
+        phase:
+            random(0,TAU),
+
+        size:
+            random(.5,1.3)
+
+    });
+
+}
+
+
+/* =========================================================
+   PARTÍCULAS
+========================================================= */
+
+const particles = [];
+
+for(let i=0;i<400;i++){
+
+    particles.push({
+
+        x:
+            random(
+                0,
+                WORLD.width
+            ),
+
+        y:
+            random(
+                0,
+                WORLD.height
+            ),
+
+        z:
+            random(0,1),
+
+        vx:
+            random(-12,12),
+
+        vy:
+            random(-8,8),
+
+        phase:
+            random(0,TAU),
+
+        type:
+            Math.random()
+
+    });
+
+}
+
+
+/* =========================================================
+   PONTOS DE INTERESSE
+========================================================= */
+
+const pointsOfInterest = [
+
+    {
+
+        id:"wind",
+
+        x:windHill.x,
+
+        y:windHill.y,
+
+        radius:260,
+
+        title:
+            "Colina dos Ventos",
+
+        text:
+            "Do alto, o vento parece atravessar a campina inteira."
+
+    },
+
+    {
+
+        id:"crystal",
+
+        x:crystalValley.x,
+
+        y:crystalValley.y,
+
+        radius:300,
+
+        title:
+            "Vale dos Cristais",
+
+        text:
+            "Os cristais vibram com uma luz que parece responder aos seus passos."
+
+    },
+
+    {
+
+        id:"garden",
+
+        x:flowerGarden.x,
+
+        y:flowerGarden.y,
+
+        radius:340,
+
+        title:
+            "Jardim das Flores Desconhecidas",
+
+        text:
+            "Nenhuma dessas flores aparece em nenhum livro que você conhece."
+
+    },
+
+    {
+
+        id:"tree",
+
+        x:tree.x,
+
+        y:tree.y,
+
+        radius:220,
+
+        title:
+            "A Árvore Solitária",
+
+        text:
+            "Uma árvore antiga. Suas folhas fazem um som parecido com uma canção."
+
+    },
+
+    {
+
+        id:"lake",
+
+        x:lake.x,
+
+        y:lake.y,
+
+        radius:280,
+
+        title:
+            "Lago Espelhado",
+
+        text:
+            "A água reflete um céu que parece mais profundo do que deveria."
+
+    }
+
+];
+
+
+/* =========================================================
+   OBJETOS INTERATIVOS
+========================================================= */
+
+const interactiveObjects = [
+
+    {
+
+        id:"broken",
+
+        x:1100,
+
+        y:2750,
+
+        radius:100,
+
+        title:
+            "O Cristal Quebrado",
+
+        text:
+            "As flores ao redor morreram. No centro, um cristal se partiu em sete direções."
+
+    },
+
+    {
+
+        id:"flower",
+
+        x:1530,
+
+        y:2240,
+
+        radius:70,
+
+        title:
+            "A Flor que Não Conhece o Sol",
+
+        text:
+            "Ela se fecha quando você se aproxima — mas se abre novamente quando você se afasta."
+
+    },
+
+    {
+
+        id:"floating",
+
+        x:3940,
+
+        y:1070,
+
+        radius:100,
+
+        title:
+            "Cristais que Desafiam a Gravidade",
+
+        text:
+            "Não existe suporte. Eles simplesmente... flutuam."
+
+    }
+
+];
+
+
+/* =========================================================
+   PROJEÇÃO
+========================================================= */
+
+function worldToScreen(x,y,z=0){
+
+    return {
+
+        x:
+            (x-camera.x)
+            * camera.zoom
+            + WIDTH/2,
+
+        y:
+            (y-camera.y)
+            * camera.zoom
+            + HEIGHT/2
+            - z*camera.zoom
+
+    };
+
+}
+
+
+/* =========================================================
+   TERRENO
+========================================================= */
+
+function getTerrainColor(x,y){
+
+    const n =
+        noise(
+            x*.003,
+            y*.003
+        );
+
+    const n2 =
+        noise(
+            x*.008+30,
+            y*.008-20
+        );
+
+    const lakeDistance =
+
+        (
+            (x-lake.x)/lake.rx
+        ) ** 2 +
+
+        (
+            (y-lake.y)/lake.ry
+        ) ** 2;
+
+    if(
+        lakeDistance < 1
+    ){
+
+        return "#628b95";
+
+    }
+
+    if(n > .74){
+
+        return "#759e70";
+
+    }
+
+    if(n < .25){
+
+        return "#507a62";
+
+    }
+
+    if(n2 > .55){
+
+        return "#679369";
+
+    }
+
+    return "#608b65";
+
+}
+
+
+function drawTerrain(){
+
+    const gradient =
+        ctx.createLinearGradient(
+            0,
+            0,
+            0,
+            HEIGHT
+        );
+
+    gradient.addColorStop(
+        0,
+        "#9bc5cf"
+    );
+
+    gradient.addColorStop(
+        .5,
+        "#b8d2c7"
+    );
+
+    gradient.addColorStop(
+        1,
+        "#526e68"
+    );
+
+    ctx.fillStyle =
+        gradient;
+
+    ctx.fillRect(
+        0,
+        0,
+        WIDTH,
+        HEIGHT
+    );
+
+
+    const tileSize = 90;
+
+    const startX =
+        camera.x -
+        WIDTH/camera.zoom/2 -
+        150;
+
+    const startY =
+        camera.y -
+        HEIGHT/camera.zoom/2 -
+        150;
+
+    const columns =
+        Math.ceil(
+            WIDTH/
+            camera.zoom/
+            tileSize
+        ) + 5;
+
+    const rows =
+        Math.ceil(
+            HEIGHT/
+            camera.zoom/
+            tileSize
+        ) + 5;
+
+
+    for(
+        let y=0;
+        y<rows;
+        y++
+    ){
+
+        for(
+            let x=0;
+            x<columns;
+            x++
+        ){
+
+            const wx =
+                Math.floor(
+                    startX/tileSize
+                ) *
+                tileSize
+                +
+                x*tileSize;
+
+            const wy =
+                Math.floor(
+                    startY/tileSize
+                ) *
+                tileSize
+                +
+                y*tileSize;
+
+
+            ctx.fillStyle =
+                getTerrainColor(
+                    wx,
+                    wy
+                );
+
+
+            ctx.fillRect(
+
+                (wx-camera.x)
+                *camera.zoom
+                +WIDTH/2,
+
+                (wy-camera.y)
+                *camera.zoom
+                +HEIGHT/2,
+
+                tileSize*camera.zoom+1,
+
+                tileSize*camera.zoom+1
+
+            );
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   COLINAS
+========================================================= */
+
+function drawHill(h){
+
+    const p =
+        worldToScreen(
+            h.x,
+            h.y
+        );
+
+    const rx =
+        h.rx *
+        camera.zoom;
+
+    const ry =
+        h.ry *
+        camera.zoom;
+
+
+    const gradient =
+        ctx.createRadialGradient(
+
+            p.x-rx*.15,
+            p.y-ry*.25,
+            10,
+
+            p.x,
+            p.y,
+            Math.max(rx,ry)
+
+        );
+
+
+    gradient.addColorStop(
+        0,
+        "rgba(130,165,112,.75)"
+    );
+
+    gradient.addColorStop(
+        .6,
+        "rgba(80,120,88,.55)"
+    );
+
+    gradient.addColorStop(
+        1,
+        "rgba(40,70,65,0)"
+    );
+
+
+    ctx.fillStyle =
+        gradient;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        p.x,
+        p.y,
+        rx,
+        ry,
+        0,
+        0,
+        TAU
+    );
+
+    ctx.fill();
+
+}
+
+
+/* =========================================================
+   LAGO
+========================================================= */
+
+function drawLake(){
+
+    const p =
+        worldToScreen(
+            lake.x,
+            lake.y
+        );
+
+    const rx =
+        lake.rx *
+        camera.zoom;
+
+    const ry =
+        lake.ry *
+        camera.zoom;
+
+
+    ctx.save();
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        p.x,
+        p.y,
+        rx,
+        ry,
+        0,
+        0,
+        TAU
+    );
+
+    ctx.clip();
+
+
+    const gradient =
+        ctx.createLinearGradient(
+
+            p.x,
+            p.y-ry,
+
+            p.x,
+            p.y+ry
+
+        );
+
+
+    gradient.addColorStop(
+        0,
+        "#91c7c7"
+    );
+
+    gradient.addColorStop(
+        .5,
+        "#5c8790"
+    );
+
+    gradient.addColorStop(
+        1,
+        "#426879"
+    );
+
+
+    ctx.fillStyle =
+        gradient;
+
+    ctx.fillRect(
+        p.x-rx,
+        p.y-ry,
+        rx*2,
+        ry*2
+    );
+
+
+    ctx.globalAlpha=.3;
+
+    for(
+        let i=0;
+        i<35;
+        i++
+    ){
+
+        const yy =
+            p.y-ry+
+            i*(ry*2/35)+
+            Math.sin(
+                elapsed*1.5+i
+            )*3;
+
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            p.x-rx,
+            yy
+        );
+
+        ctx.quadraticCurveTo(
+
+            p.x,
+            yy+
+            Math.sin(i)*10,
+
+            p.x+rx,
+            yy
+
+        );
+
+        ctx.strokeStyle =
+            "#d9ffff";
+
+        ctx.stroke();
+
+    }
+
+
+    ctx.restore();
+
+
+    ctx.strokeStyle =
+        "rgba(220,250,240,.3)";
+
+    ctx.lineWidth = 4;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        p.x,
+        p.y,
+        rx,
+        ry,
+        0,
+        0,
+        TAU
+    );
+
+    ctx.stroke();
+
+}
+
+
+/* =========================================================
+   ÁRVORE
+========================================================= */
+
+function drawTree(){
+
+    const p =
+        worldToScreen(
+            tree.x,
+            tree.y
+        );
+
+
+    const sway =
+        Math.sin(
+            elapsed*.45
+        )*4;
+
+
+    ctx.fillStyle =
+        "rgba(20,35,35,.25)";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        p.x,
+        p.y+45,
+        150,
+        40,
+        0,
+        0,
+        TAU
+    );
+
+    ctx.fill();
+
+
+    ctx.save();
+
+    ctx.translate(
+        p.x,
+        p.y
+    );
+
+    ctx.rotate(
+        sway*.003
+    );
+
+
+    /* tronco */
+
+    ctx.fillStyle =
+        "#5b463b";
+
+    ctx.beginPath();
+
+    ctx.moveTo(-25,55);
+
+    ctx.quadraticCurveTo(
+        -45,
+        -30,
+        -18,
+        -110
+    );
+
+    ctx.lineTo(
+        20,
+        -110
+    );
+
+    ctx.quadraticCurveTo(
+        42,
+        -30,
+        26,
+        55
+    );
+
+    ctx.fill();
+
+
+    /* copa */
+
+    for(
+        let i=0;
+        i<15;
+        i++
+    ){
+
+        const angle =
+            i*1.7;
+
+        const radius =
+            75+
+            30*
+            Math.sin(i*2.7);
+
+
+        ctx.fillStyle =
+            `rgba(
+                ${70+i*3},
+                ${110+i*2},
+                ${80+i%3*5},
+                .9
+            )`;
+
+
+        ctx.beginPath();
+
+        ctx.arc(
+
+            Math.cos(angle)
+            *radius*.8,
+
+            Math.sin(angle)
+            *radius*.45
+            -100,
+
+            55+
+            15*(i%3),
+
+            0,
+            TAU
+
+        );
+
+        ctx.fill();
+
+    }
+
+
+    ctx.restore();
+
+}
+
+
+/* =========================================================
+   GRAMA
+========================================================= */
+
+function drawGrass(){
+
+    const rangeX =
+        WIDTH/
+        camera.zoom/
+        2+150;
+
+    const rangeY =
+        HEIGHT/
+        camera.zoom/
+        2+150;
+
+
+    for(
+        const g of grass
+    ){
+
+        if(
+            Math.abs(
+                g.x-camera.x
+            ) > rangeX ||
+
+            Math.abs(
+                g.y-camera.y
+            ) > rangeY
+        ){
+
+            continue;
+
+        }
+
+
+        const p =
+            worldToScreen(
+                g.x,
+                g.y
+            );
+
+
+        const wave =
+            Math.sin(
+
+                elapsed*1.8+
+                g.phase+
+                g.x*.004+
+                g.y*.002
+
+            );
+
+
+        const length =
+            g.length*
+            camera.zoom*
+            g.size;
+
+
+        ctx.strokeStyle =
+            `rgba(
+                185,
+                215,
+                140,
+                ${.15+.18*g.size}
+            )`;
+
+
+        ctx.lineWidth =
+            Math.max(
+                1,
+                camera.zoom
+            );
+
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            p.x,
+            p.y
+        );
+
+        ctx.quadraticCurveTo(
+
+            p.x+
+            wave*
+            length*.4,
+
+            p.y-
+            length*.55,
+
+            p.x+
+            wave*
+            length,
+
+            p.y-length
+
+        );
+
+        ctx.stroke();
+
+    }
+
+}
+
+
+/* =========================================================
+   FLORES
+========================================================= */
+
+function drawFlower(f){
+
+    const p =
+        worldToScreen(
+            f.x,
+            f.y
+        );
+
+
+    const playerDistance =
+        Math.hypot(
+            f.x-player.x,
+            f.y-player.y
+        );
+
+
+    const reaction =
+        clamp(
+            1-
+            playerDistance/100,
+            0,
+            1
+        );
+
+
+    const sway =
+        Math.sin(
+            elapsed*1.7+
+            f.phase
+        )*3+
+
+        wind*
+        Math.sin(
+            elapsed*1.2+
+            f.phase
+        )*5;
+
+
+    const scale =
+        f.size*
+        camera.zoom;
+
+
+    ctx.save();
+
+    ctx.translate(
+        p.x,
+        p.y
+    );
+
+
+    /* caule */
+
+    ctx.strokeStyle =
+        "rgba(75,120,70,.8)";
+
+    ctx.lineWidth =
+        Math.max(
+            1,
+            2*scale
+        );
+
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        0,
+        10*scale
+    );
+
+    ctx.quadraticCurveTo(
+        sway,
+        0,
+        0,
+        -12*scale
+    );
+
+    ctx.stroke();
+
+
+    ctx.translate(
+        sway,
+        -12*scale
+    );
+
+
+    if(
+        f.type===0
+    ){
+
+        /* FLOR AURORA */
+
+        for(
+            let i=0;
+            i<6;
+            i++
+        ){
+
+            ctx.save();
+
+            ctx.rotate(
+                i*TAU/6
+            );
+
+            ctx.fillStyle =
+                `hsla(
+                    ${285+f.hue*55},
+                    75%,
+                    78%,
+                    .65
+                )`;
+
+            ctx.beginPath();
+
+            ctx.ellipse(
+                0,
+                -8*scale,
+                5*scale,
+                14*scale,
+                0,
+                0,
+                TAU
+            );
+
+            ctx.fill();
+
+            ctx.restore();
+
+        }
+
+
+        ctx.fillStyle =
+            "#fff1a8";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            0,
+            0,
+            3*scale,
+            0,
+            TAU
+        );
+
+        ctx.fill();
+
+    }
+
+    else if(
+        f.type===1
+    ){
+
+        /* FLOR SUSPENSA */
+
+        const bob =
+            Math.sin(
+                elapsed*1.1+
+                f.phase
+            )*7*scale;
+
+
+        ctx.translate(
+            0,
+            bob
+        );
+
+
+        for(
+            let i=0;
+            i<5;
+            i++
+        ){
+
+            ctx.save();
+
+            ctx.rotate(
+                i*TAU/5
+            );
+
+            ctx.fillStyle =
+                "rgba(200,160,255,.7)";
+
+            ctx.beginPath();
+
+            ctx.ellipse(
+                0,
+                -8*scale,
+                5*scale,
+                12*scale,
+                0,
+                0,
+                TAU
+            );
+
+            ctx.fill();
+
+            ctx.restore();
+
+        }
+
+    }
+
+    else if(
+        f.type===2
+    ){
+
+        /* FLOR CRISTALINA */
+
+        for(
+            let i=0;
+            i<5;
+            i++
+        ){
+
+            ctx.save();
+
+            ctx.rotate(
+                i*TAU/5
+            );
+
+            ctx.fillStyle =
+                "rgba(130,225,240,.7)";
+
+            ctx.beginPath();
+
+            ctx.moveTo(
+                0,
+                0
+            );
+
+            ctx.lineTo(
+                5*scale,
+                -15*scale
+            );
+
+            ctx.lineTo(
+                1*scale,
+                -25*scale
+            );
+
+            ctx.lineTo(
+                -3*scale,
+                -12*scale
+            );
+
+            ctx.closePath();
+
+            ctx.fill();
+
+            ctx.restore();
+
+        }
+
+        ctx.fillStyle =
+            "#efffff";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            0,
+            0,
+            3*scale,
+            0,
+            TAU
+        );
+
+        ctx.fill();
+
+    }
+
+    else {
+
+        /* FLOR DO VENTO */
+
+        for(
+            let i=0;
+            i<7;
+            i++
+        ){
+
+            ctx.save();
+
+            ctx.rotate(
+                i*TAU/7+
+                reaction*.2
+            );
+
+            ctx.fillStyle =
+                `hsla(
+                    ${180+f.hue*80},
+                    70%,
+                    75%,
+                    .7
+                )`;
+
+            ctx.beginPath();
+
+            ctx.ellipse(
+                0,
+                -9*scale,
+                4*scale,
+                15*scale*
+                (1-reaction*.3),
+                0,
+                0,
+                TAU
+            );
+
+            ctx.fill();
+
+            ctx.restore();
+
+        }
+
+        ctx.fillStyle =
+            "#fff0b5";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            0,
+            0,
+            3*scale,
+            0,
+            TAU
+        );
+
+        ctx.fill();
+
+    }
+
+
+    ctx.restore();
+
+}
+
+
+/* =========================================================
+   CRISTAIS
+========================================================= */
+
+function drawCrystal(c){
+
+    const floatingHeight =
+        c.floating
+        ? Math.sin(
+            elapsed*1.15+
+            c.phase
+        )*22
+        : 0;
+
+
+    const p =
+        worldToScreen(
+            c.x,
+            c.y,
+            floatingHeight
+        );
+
+
+    const size =
+        c.size*
+        camera.zoom;
+
+
+    if(
+        p.x < -150 ||
+        p.x > WIDTH+150 ||
+        p.y < -150 ||
+        p.y > HEIGHT+150
+    ){
+
+        return;
+
+    }
+
+
+    const hue =
+        180+
+        c.hue*110;
+
+
+    /* glow */
+
+    const glow =
+        ctx.createRadialGradient(
+
+            p.x,
+            p.y,
+            0,
+
+            p.x,
+            p.y,
+            size*3.5
+
+        );
+
+
+    glow.addColorStop(
+        0,
+        `hsla(
+            ${hue},
+            90%,
+            75%,
+            .3
+        )`
+    );
+
+    glow.addColorStop(
+        1,
+        `hsla(
+            ${hue},
+            90%,
+            70%,
+            0
+        )`
+    );
+
+
+    ctx.fillStyle =
+        glow;
+
+
+    ctx.beginPath();
+
+    ctx.arc(
+        p.x,
+        p.y,
+        size*3.5,
+        0,
+        TAU
+    );
+
+    ctx.fill();
+
+
+    ctx.save();
+
+    ctx.translate(
+        p.x,
+        p.y
+    );
+
+    ctx.rotate(
+        c.rotation+
+        Math.sin(
+            elapsed*.2+
+            c.phase
+        )*.04
+    );
+
+
+    ctx.fillStyle =
+        `hsla(
+            ${hue},
+            75%,
+            70%,
+            .75
+        )`;
+
+
+    ctx.strokeStyle =
+        `hsla(
+            ${hue},
+            90%,
+            90%,
+            .9
+        )`;
+
+
+    ctx.lineWidth = 1.5;
+
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        0,
+        -size*1.9
+    );
+
+    ctx.lineTo(
+        size*.65,
+        -size*.35
+    );
+
+    ctx.lineTo(
+        size*.45,
+        size*1.5
+    );
+
+    ctx.lineTo(
+        -size*.35,
+        size*1.8
+    );
+
+    ctx.lineTo(
+        -size*.72,
+        size*.1
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+
+    ctx.stroke();
+
+
+    /* reflexo */
+
+    ctx.fillStyle =
+        "rgba(255,255,255,.4)";
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        0,
+        -size*1.7
+    );
+
+    ctx.lineTo(
+        size*.16,
+        -size*.3
+    );
+
+    ctx.lineTo(
+        -size*.15,
+        size*.8
+    );
+
+    ctx.lineTo(
+        -size*.38,
+        size*.05
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+
+
+    ctx.restore();
+
+}
+
+
+/* =========================================================
+   PARTÍCULAS
+========================================================= */
+
+function updateParticles(dt){
+
+    for(
+        const particle
+        of particles
+    ){
+
+        particle.x +=
+            particle.vx*
+            dt*
+            (.4+wind);
+
+        particle.y +=
+            particle.vy*
+            dt;
+
+
+        if(
+            particle.x < 0
+        )
+            particle.x =
+                WORLD.width;
+
+        if(
+            particle.x >
+            WORLD.width
+        )
+            particle.x = 0;
+
+
+        if(
+            particle.y < 0
+        )
+            particle.y =
+                WORLD.height;
+
+        if(
+            particle.y >
+            WORLD.height
+        )
+            particle.y = 0;
+
+    }
+
+}
+
+
+function drawParticles(){
+
+    for(
+        const particle
+        of particles
+    ){
+
+        if(
+            Math.abs(
+                particle.x-player.x
+            ) >
+            WIDTH/
+            camera.zoom/
+            2+
+            150
+        )
+            continue;
+
+
+        if(
+            Math.abs(
+                particle.y-player.y
+            ) >
+            HEIGHT/
+            camera.zoom/
+            2+
+            150
+        )
+            continue;
+
+
+        const p =
+            worldToScreen(
+                particle.x,
+                particle.y,
+                particle.z*25
+            );
+
+
+        const alpha =
+            .15+
+            .2*
+            (
+                .5+
+                .5*
+                Math.sin(
+                    elapsed+
+                    particle.phase
+                )
+            );
+
+
+        ctx.fillStyle =
+            particle.type < .5
+
+            ?
+
+            `rgba(
+                255,
+                240,
+                175,
+                ${alpha}
+            )`
+
+            :
+
+            `rgba(
+                190,
+                235,
+                255,
+                ${alpha}
+            )`;
+
+
+        ctx.beginPath();
+
+        ctx.arc(
+            p.x,
+            p.y,
+            1.2+
+            particle.z*2,
+            0,
+            TAU
+        );
+
+        ctx.fill();
+
+    }
+
+}
+
+
+/* =========================================================
+   PLAYER
+========================================================= */
+
+function updatePlayer(dt){
+
+    let x = 0;
+    let y = 0;
+
+
+    if(keys["w"])
+        y -= 1;
+
+    if(keys["s"])
+        y += 1;
+
+    if(keys["a"])
+        x -= 1;
+
+    if(keys["d"])
+        x += 1;
+
+
+    const length =
+        Math.hypot(
+            x,
+            y
+        );
+
+
+    player.moving =
+        length > 0;
+
+
+    if(!length)
+        return;
+
+
+    x /= length;
+    y /= length;
+
+
+    const speed =
+        keys["shift"]
+        ? player.runningSpeed
+        : player.speed;
+
+
+    player.x +=
+        x*
+        speed*
+        dt;
+
+
+    player.y +=
+        y*
+        speed*
+        dt;
+
+
+    player.x =
+        clamp(
+            player.x,
+            80,
+            WORLD.width-80
+        );
+
+
+    player.y =
+        clamp(
+            player.y,
+            80,
+            WORLD.height-80
+        );
+
+
+    player.angle =
+        Math.atan2(
+            y,
+            x
+        )+
+        Math.PI/2;
+
+
+    player.walkTime +=
+        dt*
+        (
+            keys["shift"]
+            ? 11
+            : 7
+        );
+
+}
+
+
+/* =========================================================
+   PLAYER VISUAL
+========================================================= */
+
+function drawPlayer(){
+
+    const bob =
+        player.moving
+        ?
+        Math.sin(
+            player.walkTime
+        )*3
+        :
+        0;
+
+
+    const p =
+        worldToScreen(
+            player.x,
+            player.y
+        );
+
+
+    const s =
+        camera.zoom;
+
+
+    /* sombra */
+
+    ctx.fillStyle =
+        "rgba(15,25,40,.28)";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        p.x,
+        p.y+20*s,
+        18*s,
+        7*s,
+        0,
+        0,
+        TAU
+    );
+
+    ctx.fill();
+
+
+    ctx.save();
+
+    ctx.translate(
+        p.x,
+        p.y+bob
+    );
+
+
+    ctx.rotate(
+        player.angle
+    );
+
+
+    /* vestido */
+
+    ctx.fillStyle =
+        "#ededf5";
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        -13*s,
+        28*s
+    );
+
+    ctx.quadraticCurveTo(
+        0,
+        40*s,
+        13*s,
+        28*s
+    );
+
+    ctx.lineTo(
+        9*s,
+        -4*s
+    );
+
+    ctx.lineTo(
+        -9*s,
+        -4*s
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+
+
+    /* braços */
+
+    ctx.strokeStyle =
+        "#f2c3b6";
+
+    ctx.lineWidth =
+        5*s;
+
+    ctx.lineCap =
+        "round";
+
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        -9*s,
+        4*s
+    );
+
+    ctx.lineTo(
+        -17*s,
+        19*s
+    );
+
+    ctx.moveTo(
+        9*s,
+        4*s
+    );
+
+    ctx.lineTo(
+        17*s,
+        19*s
+    );
+
+    ctx.stroke();
+
+
+    /* pernas */
+
+    const step =
+        player.moving
+        ?
+        Math.sin(
+            player.walkTime
+        )*5
+        :
+        0;
+
+
+    ctx.strokeStyle =
+        "#493e63";
+
+    ctx.lineWidth =
+        6*s;
+
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        -5*s,
+        25*s
+    );
+
+    ctx.lineTo(
+        (-7+step)*s,
+        42*s
+    );
+
+
+    ctx.moveTo(
+        5*s,
+        25*s
+    );
+
+    ctx.lineTo(
+        (7-step)*s,
+        42*s
+    );
+
+    ctx.stroke();
+
+
+    /* cabeça */
+
+    ctx.fillStyle =
+        "#f4c5b8";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        0,
+        -11*s,
+        10*s,
+        0,
+        TAU
+    );
+
+    ctx.fill();
+
+
+    /* cabelo rosa */
+
+    ctx.fillStyle =
+        "#e47eb7";
+
+
+    ctx.beginPath();
+
+    ctx.arc(
+        0,
+        -15*s,
+        12*s,
+        Math.PI,
+        TAU
+    );
+
+    ctx.fill();
+
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        -10*s,
+        -10*s,
+        6*s,
+        14*s,
+        -.35,
+        0,
+        TAU
+    );
+
+    ctx.fill();
+
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        10*s,
+        -10*s,
+        6*s,
+        14*s,
+        .35,
+        0,
+        TAU
+    );
+
+    ctx.fill();
+
+
+    /* brilho */
+
+    ctx.fillStyle =
+        "rgba(255,255,255,.8)";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        -3*s,
+        -18*s,
+        1.5*s,
+        0,
+        TAU
+    );
+
+    ctx.fill();
+
+
+    ctx.restore();
+
+}
+
+
+/* =========================================================
+   INTERAÇÃO
+========================================================= */
+
+let nearbyObject = null;
+
+function updateInteraction(){
+
+    nearbyObject = null;
+
+    let nearest =
+        Infinity;
+
+
+    const allObjects =
+        [
+            ...pointsOfInterest,
+            ...interactiveObjects
+        ];
+
+
+    for(
+        const object
+        of allObjects
+    ){
+
+        const d =
+            distance(
+                player,
+                object
+            );
+
+
+        if(
+            d < object.radius &&
+            d < nearest
+        ){
+
+            nearest = d;
+
+            nearbyObject =
+                object;
+
+        }
+
+    }
+
+
+    const interaction =
+        document.getElementById(
+            "interaction"
+        );
+
+
+    if(
+        nearbyObject
+    ){
+
+        interaction.textContent =
+            `[ E ]  ${nearbyObject.title}`;
+
+        interaction.classList.add(
+            "visible"
+        );
+
+    }
+    else {
+
+        interaction.classList.remove(
+            "visible"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   DESCOBERTAS
+========================================================= */
+
+const discovered =
+    new Set();
+
+
+function showDiscovery(object){
+
+    const discovery =
+        document.getElementById(
+            "discovery"
+        );
+
+
+    const title =
+        discovery.querySelector(
+            ".title"
+        );
+
+
+    title.textContent =
+        object.title;
+
+
+    discovery.classList.add(
+        "visible"
+    );
+
+
+    clearTimeout(
+        showDiscovery.timeout
+    );
+
+
+    showDiscovery.timeout =
+        setTimeout(
+            () => {
+
+                discovery.classList.remove(
+                    "visible"
+                );
+
+            },
+            4500
+        );
+
+
+    discovered.add(
+        object.id
+    );
+
+
+    const interaction =
+        document.getElementById(
+            "interaction"
+        );
+
+
+    interaction.textContent =
+        object.text;
+
+}
+
+
+/* =========================================================
+   TECLA E
+========================================================= */
+
+window.addEventListener(
+    "keydown",
+    event => {
+
+        if(
+            event.key.toLowerCase()
+            === "e"
+            &&
+            !event.repeat
+            &&
+            gameStarted
+            &&
+            !paused
+        ){
+
+            if(
+                nearbyObject
+            ){
+
+                showDiscovery(
+                    nearbyObject
+                );
+
+            }
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   CÂMERA
+========================================================= */
+
+function updateCamera(dt){
+
+    camera.x =
+        lerp(
+            camera.x,
+            player.x,
+            Math.min(
+                1,
+                dt*5
+            )
+        );
+
+
+    camera.y =
+        lerp(
+            camera.y,
+            player.y,
+            Math.min(
+                1,
+                dt*5
+            )
+        );
+
+
+    camera.zoom =
+        lerp(
+            camera.zoom,
+            1.05,
+            Math.min(
+                1,
+                dt*2
+            )
+        );
+
+}
+
+
+/* =========================================================
+   UPDATE
+========================================================= */
+
+function update(dt){
+
+    wind =
+        .45+
+
+        .35*
+        (
+            .5+
+            .5*
+            Math.sin(
+                elapsed*.23
+            )
+        )+
+
+        .15*
+        (
+            .5+
+            .5*
+            Math.sin(
+                elapsed*.07
+            )
+        );
+
+
+    updatePlayer(dt);
+
+    updateCamera(dt);
+
+    updateParticles(dt);
+
+    updateInteraction();
+
+}
+
+
+/* =========================================================
+   RENDER
+========================================================= */
+
+function render(){
+
+    drawTerrain();
+
+
+    /* fundo */
+
+    for(
+        const hill
+        of hills
+    ){
+
+        drawHill(hill);
+
+    }
+
+
+    drawLake();
+
+    drawTree();
+
+
+    /* flores */
+
+    const visibleFlowers =
+        flowers.filter(
+            flower =>
+
+                Math.abs(
+                    flower.x-camera.x
+                )
+                <
+                WIDTH/
+                camera.zoom/
+                2+
+                100
+
+                &&
+
+                Math.abs(
+                    flower.y-camera.y
+                )
+                <
+                HEIGHT/
+                camera.zoom/
+                2+
+                100
+
+        );
+
+
+    visibleFlowers.sort(
+        (a,b) =>
+            a.y-b.y
+    );
+
+
+    for(
+        const flower
+        of visibleFlowers
+    ){
+
+        drawFlower(
+            flower
+        );
+
+    }
+
+
+    /* cristais */
+
+    const visibleCrystals =
+        crystals.filter(
+            crystal =>
+
+                Math.abs(
+                    crystal.x-camera.x
+                )
+                <
+                WIDTH/
+                camera.zoom/
+                2+
+                200
+
+                &&
+
+                Math.abs(
+                    crystal.y-camera.y
+                )
+                <
+                HEIGHT/
+                camera.zoom/
+                2+
+                200
+
+        );
+
+
+    visibleCrystals.sort(
+        (a,b) =>
+            a.y-b.y
+    );
+
+
+    for(
+        const crystal
+        of visibleCrystals
+    ){
+
+        drawCrystal(
+            crystal
+        );
+
+    }
+
+
+    drawGrass();
+
+    drawParticles();
+
+    drawPlayer();
+
+
+    /* vinheta */
+
+    const vignette =
+        ctx.createRadialGradient(
+
+            WIDTH/2,
+            HEIGHT*.48,
+            Math.min(
+                WIDTH,
+                HEIGHT
+            )*.15,
+
+            WIDTH/2,
+            HEIGHT*.5,
+            Math.max(
+                WIDTH,
+                HEIGHT
+            )*.75
+
+        );
+
+
+    vignette.addColorStop(
+        0,
+        "rgba(255,255,255,0)"
+    );
+
+
+    vignette.addColorStop(
+        1,
+        "rgba(15,25,45,.34)"
+    );
+
+
+    ctx.fillStyle =
+        vignette;
+
+    ctx.fillRect(
+        0,
+        0,
+        WIDTH,
+        HEIGHT
+    );
+
+}
+
+
+/* =========================================================
+   PAUSA
+========================================================= */
+
+function togglePause(){
+
+    if(
+        !gameStarted
+    )
+        return;
+
+
+    paused =
+        !paused;
+
+
+    document
+        .getElementById(
+            "pause-menu"
+        )
+        .classList.toggle(
+            "open",
+            paused
+        );
+
+}
+
+
+document
+    .getElementById(
+        "resume-button"
+    )
+    .addEventListener(
+        "click",
+        () => {
+
+            paused=false;
+
+            document
+                .getElementById(
+                    "pause-menu"
+                )
+                .classList.remove(
+                    "open"
+                );
+
+        }
+    );
+
+
+/* =========================================================
+   INICIAR
+========================================================= */
+
+document
+    .getElementById(
+        "start-button"
+    )
+    .addEventListener(
+        "click",
+        () => {
+
+            gameStarted=true;
+
+            document
+                .getElementById(
+                    "start-screen"
+                )
+                .style.display =
+                "none";
+
+        }
+    );
+
+
+/* =========================================================
+   LOOP PRINCIPAL
+========================================================= */
+
+function gameLoop(currentTime){
+
+    requestAnimationFrame(
+        gameLoop
+    );
+
+
+    const delta =
+        Math.min(
+            .033,
+            (currentTime-lastTime)/1000
+        );
+
+
+    lastTime =
+        currentTime;
+
+
+    if(
+        gameStarted &&
+        !paused
+    ){
+
+        elapsed += delta;
+
+        update(delta);
+
+    }
+
+
+    render();
+
+}
+
+
+requestAnimationFrame(
+    gameLoop
+);
+
+</script>
+
+</body>
+</html>
+```
+
+## Como executar
+
+1. Crie uma pasta chamada `campina-dos-cristais`.
+2. Crie dentro dela um arquivo chamado `index.html`.
+3. Cole todo o código acima.
+4. Abra o `index.html` diretamente no Chrome/Edge/Firefox.
+5. Clique em **ENTRAR NA CAMPINA**.
+
+### Controles
+
+* **W** — frente
+* **S** — trás
+* **A** — esquerda
+* **D** — direita
+* **Shift** — correr
+* **E** — interagir/descobrir
+* **Esc** — pausa
+
+Esta primeira versão já possui **campina procedural, colinas, lago, árvore gigante, centenas de flores, grama animada pelo vento, cristais normais e flutuantes, partículas mágicas, personagem de cabelos rosas, pontos de interesse e descobertas ambientais**, tudo em Canvas 2D e sem precisar baixar assets.
